@@ -1,0 +1,65 @@
+{
+  "archive_count": 30,
+  "distribution_status": "local candidates pending review and a supported Parquet contract",
+  "minimum_logged_seconds_between_direct_download_completions": 10.502623,
+  "notices": "All 30 archives contain only Increments and AllStats CSV members and have empty ZIP comments.",
+  "offline_replay_outputs_byte_identical": true,
+  "outputs": [
+    {
+      "bytes": 408133,
+      "path": "point_patterns.parquet",
+      "rows": 12960,
+      "sha256": "b14e810d1d48590921fc1660849db5680aa10c61683a32cc95980fe3df46f288"
+    },
+    {
+      "bytes": 340387,
+      "path": "point_allstats.parquet",
+      "rows": 13523,
+      "sha256": "6bc595603ee612fc735c29b09419f9f94adcbc42192243229b56bd70a327cbcf"
+    },
+    {
+      "bytes": 342500,
+      "path": "areal_patterns.parquet",
+      "rows": 16038,
+      "sha256": "d6bd3e4f449395874ca6fd84b7bd5e662d2e4029ff344cd32a0424b91e8a0b36"
+    },
+    {
+      "bytes": 156374,
+      "path": "areal_allstats.parquet",
+      "rows": 16038,
+      "sha256": "3a6f0ef4c180adb8ca6eb7955fc7fe1ea39dc4594bb3081f6612f5d04e879ada"
+    }
+  ],
+  "preparation_receipt_sha256": "9a7605a7d3d0d81e8121e5d0f12a31d473076c176ac929135d1694b50c2f41e1",
+  "publisher_identity": "15 archive and member fingerprints match the hosted publisher retrieval. The remaining 15 were retrieved directly from the listed publisher URLs.",
+  "readback": {
+    "Areal": {
+      "allstats": 16038,
+      "increments": 489888,
+      "patterns": 16038,
+      "publisher_direct_downloads": 8,
+      "publisher_hash_matches": 7
+    },
+    "Point": {
+      "allstats": 13523,
+      "increments": 258120,
+      "patterns": 12960,
+      "publisher_direct_downloads": 7,
+      "publisher_hash_matches": 8
+    }
+  },
+  "region_count": 15,
+  "runtime": {
+    "PyArrow": "26.0.1",
+    "Python": "3.11.16",
+    "platform": "Windows"
+  },
+  "source_notice": {
+    "file": "notices/arr-data-hub-temporal-patterns.md",
+    "licence": "CC-BY-4.0",
+    "publisher_statement": "https://data.arr-software.org/about",
+    "review_scope": "Source attribution, licence and transformation terms documented. Runtime distribution requires a Parquet contract and consumer acceptance."
+  },
+  "source_zip_bytes": 2038654,
+  "status": "verified-offline"
+}

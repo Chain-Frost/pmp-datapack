@@ -8,7 +8,7 @@ dev = [
     "ruff>=0.11,<1",
     "types-jsonschema>=4.23,<5",
 ]
-preparation = ["rasterio>=1.4,<2", "pypdf>=5,<7", "numpy>=1.26,<3"]
+preparation = ["rasterio>=1.4,<2", "pypdf>=5,<7", "numpy>=1.26,<3", "pyarrow", "pyarrow-stubs"]
 
 [tool.ruff]
 target-version = "py311"
