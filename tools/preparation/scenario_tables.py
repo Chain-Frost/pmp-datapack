@@ -12,14 +12,34 @@ from typing import Literal, cast
 
 from tools.contract import PackError, json_bytes, read_limited, require_regular
 
-Kind = Literal["rates", "projections", "monthly"]
+Kind = Literal["rates", "projections", "monthly", "loss-rates"]
 RATE_NODES_S = (3600, 5400, 7200, 10800, 16200, 21600, 32400, 43200, 64800, 86400)
 SSPS = ("SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5")
 HORIZONS = ((2021, 2040), (2041, 2060), (2081, 2100))
+LOSS_REGION_GROUPS = (
+    "East Flatlands; West Flatlands; Rangelands; Rangelands West",
+    "Murray Basin",
+    "Southern Slopes Mainland; Southern Slopes Tasmania",
+    "East Coast North; East Coast South",
+    "Central Slopes",
+    "Wet Tropics",
+    "Monsoonal North",
+)
 HEADERS: dict[Kind, tuple[str, ...]] = {
     "rates": ("duration_s", "lower", "central", "upper"),
     "projections": ("ssp", "start_year", "end_year", "lower_c", "central_c", "upper_c"),
     "monthly": ("month", "moisture_percent"),
+    "loss-rates": (
+        "published_region_names",
+        "il_central_percent_per_deg_c",
+        "il_likely_lower_percent_per_deg_c",
+        "il_likely_upper_percent_per_deg_c",
+        "cl_central_percent_per_deg_c",
+        "cl_likely_lower_percent_per_deg_c",
+        "cl_likely_upper_percent_per_deg_c",
+        "baseline",
+        "source_table",
+    ),
 }
 MAX_TRANSCRIPTION = 64 * 1024
 
@@ -30,11 +50,11 @@ def _integer(token: str) -> int:
     return int(token)
 
 
-def _decimal(token: str) -> float:
-    # Require an ordinary nonnegative decimal, not a missing cell, expression
-    # or spreadsheet display-format conversion. Keep the original CSV separately.
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", token):
-        raise PackError("Expected a nonnegative decimal source token")
+def _decimal(token: str, *, signed: bool = False) -> float:
+    # Only loss-rate tables allow negative rates. Preserve source precision.
+    pattern = r"-?[0-9]+(?:\.[0-9]+)?" if signed else r"[0-9]+(?:\.[0-9]+)?"
+    if not re.fullmatch(pattern, token):
+        raise PackError("Expected a decimal source token" if signed else "Expected a nonnegative decimal source token")
     try:
         value = Decimal(token)
         result = float(value)
@@ -45,8 +65,8 @@ def _decimal(token: str) -> float:
     return result
 
 
-def _bounds(tokens: list[str]) -> tuple[float, float, float]:
-    lower, central, upper = map(_decimal, tokens)
+def _bounds(tokens: list[str], *, signed: bool = False) -> tuple[float, float, float]:
+    lower, central, upper = (_decimal(token, signed=signed) for token in tokens)
     if not lower <= central <= upper:
         raise PackError("Source bounds must be ordered")
     return lower, central, upper
@@ -89,6 +109,23 @@ def prepare_table(kind: Kind, transcription: bytes) -> dict[str, object]:
                     "lower_c": lower,
                     "central_c": central,
                     "upper_c": upper,
+                }
+            )
+        return {"reference_period": {"start_year": 1961, "end_year": 1990}, "rows": output}
+    elif kind == "loss-rates":
+        groups = tuple(row[0] for row in rows)
+        if groups != LOSS_REGION_GROUPS:
+            raise PackError("Expected the seven ordered ARR loss-rate region groups")
+        for row in rows:
+            if row[7:] != ["1961-1990", "1.6.3"]:
+                raise PackError("Expected ARR Table 1.6.3 and its 1961-1990 reference")
+            il_lower, il_central, il_upper = _bounds([row[2], row[1], row[3]], signed=True)
+            cl_lower, cl_central, cl_upper = _bounds([row[5], row[4], row[6]], signed=True)
+            output.append(
+                {
+                    "regions": row[0].split("; "),
+                    "il": {"lower": il_lower, "central": il_central, "upper": il_upper},
+                    "cl": {"lower": cl_lower, "central": cl_central, "upper": cl_upper},
                 }
             )
         return {"reference_period": {"start_year": 1961, "end_year": 1990}, "rows": output}

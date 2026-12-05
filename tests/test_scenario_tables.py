@@ -6,7 +6,15 @@ from pathlib import Path
 import pytest
 
 from tools.contract import PackError, json_bytes
-from tools.preparation.scenario_tables import HORIZONS, RATE_NODES_S, SSPS, prepare_file, prepare_table
+from tools.preparation.scenario_tables import (
+    HEADERS,
+    HORIZONS,
+    LOSS_REGION_GROUPS,
+    RATE_NODES_S,
+    SSPS,
+    prepare_file,
+    prepare_table,
+)
 
 
 def rate_cells() -> bytes:
@@ -22,6 +30,54 @@ def projection_cells() -> bytes:
 
 def monthly_cells() -> bytes:
     return ("month,moisture_percent\n" + "".join(f"{m},55.0123\n" for m in range(4, 12))).encode()
+
+
+def loss_rate_cells() -> bytes:
+    return (
+        ",".join(HEADERS["loss-rates"])
+        + "\n"
+        + "".join(f"{group},1.5,-0.25,2.75,2.25,-0.5,4.25,1961-1990,1.6.3\n" for group in LOSS_REGION_GROUPS)
+    ).encode()
+
+
+def test_loss_rates_preserve_signed_bounds_and_region_groups() -> None:
+    assert prepare_table("loss-rates", loss_rate_cells()) == {
+        "reference_period": {"start_year": 1961, "end_year": 1990},
+        "rows": [
+            {
+                "regions": group.split("; "),
+                "il": {"lower": -0.25, "central": 1.5, "upper": 2.75},
+                "cl": {"lower": -0.5, "central": 2.25, "upper": 4.25},
+            }
+            for group in LOSS_REGION_GROUPS
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement"),
+    [
+        (b"Murray Basin,", b"Monsoonal North,"),
+        (b"1961-1990", b"2021-2040"),
+        (b"1.6.3", b"1.6.5"),
+        (b"-0.25", b"3"),
+        (b"-0.5", b"NaN"),
+        (b"-0.25", b"-0.250000000000000001"),
+        (b"-0.5", b"-5e-1"),
+        (b"4.25", b""),
+    ],
+)
+def test_invalid_loss_rate_cells(original: bytes, replacement: bytes) -> None:
+    with pytest.raises(PackError):
+        prepare_table("loss-rates", loss_rate_cells().replace(original, replacement, 1))
+
+
+def test_incomplete_loss_rate_groups() -> None:
+    cells = loss_rate_cells().splitlines(keepends=True)
+    with pytest.raises(PackError):
+        prepare_table("loss-rates", b"".join(cells[:-1]))
+    with pytest.raises(PackError):
+        prepare_table("loss-rates", b"".join([cells[0], cells[2], cells[1], *cells[3:]]))
 
 
 def test_complete_tables_preserve_source_values() -> None:

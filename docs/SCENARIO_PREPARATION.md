@@ -1,6 +1,6 @@
 # WP13 scenario-table preparation
 
-This is a development-only producer for the three contracts from
+This is a development-only producer for the scenario contracts from
 [Toolkit PR #47](https://github.com/Chain-Frost/pmp-toolkit/pull/47).
 It does not acquire source data, infer rights, digitise charts, calculate PMP
 or admit a pack. No publisher values are in the tool or its tests.
@@ -14,6 +14,7 @@ source, precision evidence and independent cell comparison.
 | rates | duration_s,lower,central,upper | arr.climate.rainfall-rates / arr.climate.rainfall-rates-v1 / %/degC |
 | projections | ssp,start_year,end_year,lower_c,central_c,upper_c | arr.climate.global-warming / arr.climate.global-warming-v1 / degC |
 | monthly | month,moisture_percent | gsdm.monthly-moisture / gsdm.monthly-moisture-v1 / % |
+| loss-rates | Exact Table 1.6.3 CSV header in Ryan Tools #370 (see below) | Proposed arr.climate.loss-rates / arr.climate.loss-rates-v1 / %/degC |
 
 Rates require ten exact ordered duration classes, including the one-hour
 and 24-hour bands. Projection rows require the four SSPs and three horizon
@@ -85,3 +86,59 @@ The separate runtime source run reproduced published examples 1a–1c
 (361, 369 and 355 mm after display rounding). The numerical comparison is
 not a substitute for independent scientific and rights approval. No runtime
 dependency on PDF reading is introduced.
+
+
+## WA IFD and ARR loss-rate intake — Datapack #17
+
+The owner explicitly selected PMP Datapack as the canonical distribution
+location for all qualified WA IFD, climate and regional loss resources.
+[Ryan Tools #370](https://github.com/Chain-Frost/ryan-tools/pull/370) retains
+acquisition and engineering-validation responsibility; keep only its compact
+receipts, manifests and regression evidence, not production payloads. Do
+not duplicate the already admitted rainfall-rate and global-warming
+resources: the source PDF SHA-256 in #370 is identical to the source above.
+
+Use the existing reviewed [loss-rate CSV at the #370 checkpoint](https://github.com/Chain-Frost/ryan-tools/blob/29e526f6e133885ebead8ced5420b65ff167ac6a/docs/work/evidence/wa-ifd/arr_guideline_loss_rates.csv)
+as the source transcription for `loss-rates`. The source is ARR Book 1
+v4.2, Chapter 6, Table 1.6.3, printed pages 168–169 (PDF pages 184–185,
+one-based). The original PDF SHA-256 is the one recorded above. The CSV
+SHA-256 is `cc4dcc270f9cba287d6e4a5af52058fa048238a73c8ca8cb153cebabfada2825`.
+The exact seven published groups, baseline and table identifier are
+validated. Each output row has a `regions` array and independent `il`
+and `cl` objects with `lower`, `central`, and `upper` rates in percent
+per degree Celsius. The signed lower bounds are intentional; the
+existing nonnegative rainfall, warming and moisture contracts are unchanged.
+No geographical region membership, provider-derived factor or multiplier
+is inferred. Store canonical rates, not redundant precomputed scenario
+arrays, unless a reviewed consumer requires versioned derived tables.
+
+Use the local custody files and a new output path:
+
+```text
+python -m tools.preparation.scenario_tables loss-rates ORIGINAL_PDF f88aa9cbf5130c3182921f68c33c4817aaed02a465a57949baedf7b6167408e3 REVIEWED_CSV cc4dcc270f9cba287d6e4a5af52058fa048238a73c8ca8cb153cebabfada2825 OUTPUT_JSON
+```
+
+This is a proposed preparation contract, not a supported runtime decoder or
+a public source admission. Verify the actual original source notice and
+third-party material terms, independently compare all 42 rates and group
+labels with the original table, and stage the JSON and its verification
+under the existing manifest/index/notice policy. Record resource version,
+actual payload hash, source identity and rights decision in
+[Datapack #17](https://github.com/Chain-Frost/pmp-datapack/issues/17).
+Do not alter existing immutable profiles.
+
+Spatial inputs: the [official temporal-pattern region reference map](https://www.arr-software.org/pdfs/Temporal_Patterns_Regions.pdf)
+is the relevant map for Table 1.6.3 (Book 1 section 6.4.4, Book 2 Figure
+2.5.7). The [ARR FAQ](https://arr.ga.gov.au/contact-us) says zone shapefiles
+are not publicly supplied. Request the current actual polygons, overlapping
+region handling, identifiers, CRS and redistribution terms from the Data Hub
+maintainers (admin@arr-software.org), or an approved provider classification
+grid. Generic NRM boundaries are not a substitute. Derive the aligned
+categorical GeoTIFF from qualified geometry only. The map itself is not
+a released vector dataset. No additional provider requests are authorised
+by this preparation change. The validated WA ABS GeoPackage remains in
+local custody pending its separate admission. BoM rainfall acquisition
+remains blocked by HTTP 403. Manifest v1 permits JSON, GeoPackage and
+GeoTIFF, not NetCDF; assess a compatible transport/reader extension only
+when actual acquired rainfall data justify it. Do not change existing
+PMP consumers or distribution schemas in this preparation increment.
